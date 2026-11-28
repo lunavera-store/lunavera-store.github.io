@@ -513,7 +513,7 @@ $("#coBody").addEventListener("click", e => {
 $("#coBody").addEventListener("change", e => {
   if (e.target.name === "method" || e.target.name === "pay") { collect(); renderCo(); }
 });
-$("#coBody").addEventListener("submit", e => {
+$("#coBody").addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target;
   let ok = true;
   $$("[required]", f).forEach(i => {
@@ -523,7 +523,10 @@ $("#coBody").addEventListener("submit", e => {
   if (!ok) { toast("يرجى استكمال الحقول المطلوبة"); return; }
   collect();
   if (co.step === 0) store.set("lv_customer", { name: co.d.name, phone: co.d.phone, city: co.d.city, address: co.d.address });
-  if (co.step === 3) placeOrder();
+  if (co.step === 3) {
+    const btn = f.querySelector(".btn--wine"); if (btn) { btn.disabled = true; btn.textContent = "جاري تسجيل الطلب…"; }
+    await placeOrder();
+  }
   co.step++; renderCo();
 });
 
@@ -532,14 +535,22 @@ function collect() {
   new FormData(f).forEach((v, k) => { if (!(v instanceof File)) co.d[k] = v; });
 }
 
-function placeOrder() {
-  const no = "LV-" + String(Date.now()).slice(-5);
-  const order = {
-    no, created: new Date().toISOString(), status: 0, customer: { name: co.d.name, phone: co.d.phone, city: co.d.city, address: co.d.address },
+async function placeOrder() {
+  const base = {
+    created: new Date().toISOString(), status: 0, customer: { name: co.d.name, phone: co.d.phone, city: co.d.city, address: co.d.address },
     method: co.d.method, date: co.d.date, slot: co.d.slot, pay: co.d.pay, notes: co.d.notes || "",
     hasPhotos: cart.some(i => i.photo || i.photoDropped),
     items: cart.map(i => ({ name: i.name, qty: i.qty, lines: describe(i) }))
   };
+  let no = "LV-" + String(Date.now()).slice(-5), synced = false;
+  for (let t = 0; t < 4; t++) {
+    const r = await LV_API.addOrder({ no, name: base.customer.name, phone: base.customer.phone, city: base.customer.city || "",
+      items: base.items.map(i => `${i.name} × ${i.qty}`).join("، ").slice(0, 1500), method: base.method === "pickup" ? "pickup" : "delivery",
+      date: base.date || "", slot: base.slot || "" });
+    if (r === "taken") { no = "LV-" + (10000 + Math.floor(Math.random() * 89999)); continue; }
+    synced = r === "ok"; break;
+  }
+  const order = { no, synced, ...base };
   const orders = store.get("lv_orders", []); orders.unshift(order); store.set("lv_orders", orders.slice(0, 20));
   co.order = order; cart = []; saveCart(); renderMyOrders();
 }
@@ -576,25 +587,45 @@ function renderSuccess() {
 }
 
 /* ---------------- tracking ---------------- */
-const STATUS = [
-  ["تم تسجيل الطلب", "وصلنا طلبك وحجزنا موعدك."],
-  ["التسعير والتأكيد", "نرسل لك السعر النهائي على واتساب."],
-  ["بروفة التصميم والدفع", "توافقين على التصميم وتدفعين عبر شام كاش أو البطاقة."],
+/* نفس مراحل صفحة الإدارة (admin.html) بالترتيب: 0..7 */
+const STAGES = [
+  ["تم استلام الطلب", "وصلنا طلبك وحجزنا موعدك."],
+  ["التسعير", "نرسل لك السعر النهائي على واتساب."],
+  ["بروفة التصميم", "نرسل لك بروفة التصميم لتوافقي عليها."],
+  ["الدفع", "عبر شام كاش أو البطاقة المصرفية."],
   ["الطباعة والتجهيز", "بدأنا الطباعة والتغليف بعناية."],
-  ["الشحن / جاهز للاستلام", "طلبك في طريقه إلى محافظتك."]
+  ["تم الشحن", "طلبك في طريقه إلى محافظتك."],
+  ["جاهز للاستلام", "طلبك جاهز تستلميه من المتجر."],
+  ["تم التسليم", "وصلك طلبك — شكراً لثقتك بلونافيرا 🤍"]
 ];
-function showTrack(no) {
+async function showTrack(no) {
   no = (no || "").trim().toUpperCase();
-  const o = store.get("lv_orders", []).find(x => x.no === no);
   const box = $("#trackResult");
-  if (!o) { box.innerHTML = `<div class="empty">لم نجد طلباً بهذا الرقم على هذا الجهاز.<br>راسلينا على واتساب برقم الطلب لنخبرك بحالته.</div>`; return; }
+  const local = store.get("lv_orders", []).find(x => x.no === no);
+  box.innerHTML = `<div class="empty">جاري البحث عن طلبك…</div>`;
+  const remote = await LV_API.track(no);
+  if (!remote && !local) {
+    box.innerHTML = remote === null
+      ? `<div class="empty">ما لقينا طلب بهالرقم.<br>تأكدي من الرقم، أو راسلينا على واتساب لنخبرك بحالته.</div>`
+      : `<div class="empty">ما قدرنا نوصل لحالة الطلب هلق.<br>جربي بعد شوي، أو راسلينا على واتساب برقم الطلب.</div>`;
+    return;
+  }
+  const method = remote?.method || (local?.method === "pickup" ? "pickup" : "delivery");
+  const stage = Math.max(0, remote ? remote.stage : 0);
+  const steps = STAGES.map((s, i) => ({ s, i })).filter(x => x.i !== (method === "pickup" ? 5 : 6));
+  const date = remote?.date || local?.date, slot = remote?.slot || local?.slot || "";
+  const items = remote ? esc(remote.items) : local.items.map(i => `${esc(i.name)} × ${i.qty}`).join("، ");
+  const city = esc(remote?.city || local?.customer.city || "");
+  const done = stage === 7;
   box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-      <div><small style="color:var(--muted)">رقم الطلب</small><div class="order-no" style="font-size:1.5rem">${o.no}</div></div>
-      <div style="text-align:end"><small style="color:var(--muted)">الموعد المحجوز</small><div><b>${arDate(o.date)}</b></div><small dir="ltr">${o.slot}</small></div></div>
-    <ol class="timeline">${STATUS.map(([h, s], i) => `<li class="${i < o.status ? "done" : i === o.status ? "now" : ""}"><b>${h}</b><small>${s}</small></li>`).join("")}</ol>
-    <p class="note">${o.items.map(i => `${esc(i.name)} × ${i.qty}`).join("، ")} — ${o.method === "pickup" ? "استلام من المتجر" : "توصيل إلى " + esc(o.customer.city)}</p>
-    <p class="note">📲 تحديثات طلبك توصلك برسالة واتساب على رقمك مع كل مرحلة جديدة.</p>
-    <button class="btn btn--line" style="margin-top:12px" data-wa2="${o.no}">مراسلة المتجر بخصوص الطلب</button>`;
+      <div><small style="color:var(--muted)">رقم الطلب</small><div class="order-no" style="font-size:1.5rem">${esc(no)}</div></div>
+      ${date ? `<div style="text-align:end"><small style="color:var(--muted)">الموعد المحجوز</small><div><b>${arDate(date)}</b></div><small dir="ltr">${esc(slot)}</small></div>` : ""}</div>
+    <ol class="timeline">${steps.map(({ s: [h, d], i }) => `<li class="${i < stage || done ? "done" : i === stage ? "now" : ""}"><b>${h}</b><small>${d}</small></li>`).join("")}</ol>
+    <p class="note">${items}${items ? " — " : ""}${method === "pickup" ? "استلام من المتجر" : "توصيل إلى " + city}</p>
+    ${remote?.updated_at ? `<p class="note">آخر تحديث: ${new Date(remote.updated_at).toLocaleString("ar", { dateStyle: "medium", timeStyle: "short" })}</p>` : ""}
+    ${!remote ? `<p class="note">ما قدرنا نجيب آخر حالة هلق، هي الحالة المحفوظة على جهازك.</p>` : ""}
+    <p class="note">📲 كمان بتوصلك رسالة واتساب على رقمك مع كل مرحلة جديدة.</p>
+    <button class="btn btn--line" style="margin-top:12px" data-wa2="${esc(no)}">مراسلة المتجر بخصوص الطلب</button>`;
 }
 $("#trackForm").addEventListener("submit", e => { e.preventDefault(); showTrack($("#trackInput").value); });
 $("#trackResult").addEventListener("click", e => {
@@ -603,7 +634,7 @@ $("#trackResult").addEventListener("click", e => {
 });
 function renderMyOrders() {
   const o = store.get("lv_orders", []);
-  $("#myOrders").innerHTML = o.length ? `<small style="width:100%;color:var(--muted)">طلباتك على هذا الجهاز:</small>` + o.slice(0, 6).map(x => `<button data-no="${x.no}">${x.no}</button>`).join("") : "";
+  $("#myOrders").innerHTML = o.length ? `<small style="width:100%;color:var(--muted)">طلباتك:</small>` + o.slice(0, 6).map(x => `<button data-no="${x.no}">${x.no}</button>`).join("") : "";
 }
 $("#myOrders").addEventListener("click", e => { const b = e.target.closest("[data-no]"); if (b) { $("#trackInput").value = b.dataset.no; showTrack(b.dataset.no); } });
 
