@@ -568,7 +568,7 @@ function renderSuccess() {
     <div class="success__ic">✓</div>
     <h3>تم تسجيل طلبك</h3>
     <p>رقم طلبك</p><div class="order-no">${o.no}</div>
-    <p class="note" style="margin:14px 0">الخطوة الأخيرة: اضغطي «إرسال الطلب عبر واتساب» لتصلنا التفاصيل على <b dir="ltr">${CONFIG.whatsappDisplay}</b>${o.hasPhotos ? " وأرفقي صورك في المحادثة" : ""}. نرد عليك بالتسعير وبروفة التصميم خلال 24 ساعة.</p>
+    <p class="note" style="margin:14px 0">الخطوة الأخيرة: اضغطي «إرسال الطلب عبر واتساب» لتصلنا التفاصيل على <b dir="ltr">${CONFIG.whatsappDisplay}</b>${o.hasPhotos ? " وأرفقي صورك في المحادثة" : ""}. نرد عليك بالتسعير وبروفة التصميم خلال 24 ساعة، وتصلك رسالة على واتساب مع كل مرحلة جديدة لطلبك.</p>
     <div class="co-nav" style="justify-content:center;flex-wrap:wrap">
       <button class="btn btn--gold" data-wa="${o.no}">إرسال الطلب عبر واتساب</button>
       <button class="btn btn--line" data-track="${o.no}">تتبّع الطلب</button>
@@ -593,6 +593,7 @@ function showTrack(no) {
       <div style="text-align:end"><small style="color:var(--muted)">الموعد المحجوز</small><div><b>${arDate(o.date)}</b></div><small dir="ltr">${o.slot}</small></div></div>
     <ol class="timeline">${STATUS.map(([h, s], i) => `<li class="${i < o.status ? "done" : i === o.status ? "now" : ""}"><b>${h}</b><small>${s}</small></li>`).join("")}</ol>
     <p class="note">${o.items.map(i => `${esc(i.name)} × ${i.qty}`).join("، ")} — ${o.method === "pickup" ? "استلام من المتجر" : "توصيل إلى " + esc(o.customer.city)}</p>
+    <p class="note">📲 تحديثات طلبك توصلك برسالة واتساب على رقمك مع كل مرحلة جديدة.</p>
     <button class="btn btn--line" style="margin-top:12px" data-wa2="${o.no}">مراسلة المتجر بخصوص الطلب</button>`;
 }
 $("#trackForm").addEventListener("submit", e => { e.preventDefault(); showTrack($("#trackInput").value); });
