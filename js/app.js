@@ -295,9 +295,9 @@ function openProduct(id) {
       <div><span class="card__cat">${catName(p.cat)}</span><h2 id="pmTitle">${p.name}</h2></div>
       <p class="pm__desc">${p.desc}</p>
       <div class="pm__meta">
-        <span>تجهيز خلال ${p.lead} أيام</span>
+        <span>التجهيز: أسبوع من تاريخ التثبيت</span>
         <span>${p.min > 1 ? `الحد الأدنى ${p.min} قطعة` : "متوفر بقطعة واحدة"}</span>
-        <span>توصيل لكل المحافظات</span>
+        <span>توصيل إلى ١١ محافظة</span>
       </div>
       ${Object.entries(p.options || {}).map(([k, vals]) => `
         <div class="opt-group"><span>${OPT_LABELS[k] || k}</span>
@@ -362,9 +362,8 @@ $("#pmBody").addEventListener("change", async e => {
 });
 
 /* ---------------- cart ---------------- */
-let cart = store.get("lv_cart", []);
+let cart = store.get("lv_cart", []).filter(i => byId(i.id)); // منتجات محذوفة من المتجر تُزال من السلة
 const cartCount = () => cart.reduce((a, i) => a + i.qty, 0);
-const hasBooking = () => cart.some(i => byId(i.id)?.booking);
 const maxLead = () => Math.max(1, ...cart.map(i => byId(i.id)?.lead || 1));
 
 function saveCart() {
@@ -418,7 +417,7 @@ function renderCart() {
   foot.innerHTML = `
     <div class="sum-row"><span>عدد القطع</span><b>${cartCount()}</b></div>
     <div class="sum-row"><span>أقرب موعد تسليم</span><span>${arDate(isoDate(addDays(new Date(), maxLead())))}</span></div>
-    <p class="note">نرسل لك التسعير النهائي على واتساب بعد استلام الطلب.${hasBooking() ? " " + CONFIG.depositNote : ""}</p>
+    <p class="note">نرسل لك التسعير النهائي على واتساب بعد استلام الطلب.</p>
     <button class="btn btn--wine btn--block" id="toCheckout">إتمام الطلب</button>`;
 }
 
@@ -465,12 +464,12 @@ function renderCo() {
     const min = isoDate(addDays(new Date(), maxLead()));
     b.innerHTML = head + `<form class="co-form" data-step novalidate>
       <div class="choice">
-        <label><input type="radio" name="method" value="delivery" ${d.method === "delivery" ? "checked" : ""}><span><b>توصيل إلى ${esc(d.city || "محافظتك")}</b><small>نوصل لجميع المحافظات السورية — تُؤكَّد أجرة الشحن مع التسعير على واتساب.</small></span></label>
+        <label><input type="radio" name="method" value="delivery" ${d.method === "delivery" ? "checked" : ""}><span><b>توصيل إلى ${esc(d.city || "محافظتك")}</b><small>تُؤكَّد أجرة الشحن مع التسعير على واتساب.</small></span></label>
         <label><input type="radio" name="method" value="pickup" ${d.method === "pickup" ? "checked" : ""}><span><b>استلام من المتجر</b><small>${CONFIG.pickupAddress}</small></span></label>
       </div>
       <label ${d.method === "pickup" ? "hidden" : ""}>العنوان بالتفصيل (المنطقة، الشارع، أقرب معلم)<textarea name="address" rows="2" autocomplete="street-address" ${d.method === "delivery" ? "required" : ""}>${esc(d.address || "")}</textarea></label>
       <label>حجز موعد ${d.method === "pickup" ? "الاستلام" : "التسليم"}<input type="date" name="date" min="${min}" value="${d.date}" required></label>
-      <p class="note">أقرب موعد متاح: <b>${arDate(min)}</b> (مدة التجهيز ${maxLead()} أيام شاملة البروفة${d.method === "delivery" ? "، وقد تُضاف مدة الشحن حسب المحافظة" : ""}).</p>
+      <p class="note">أقرب موعد متاح: <b>${arDate(min)}</b> (التجهيز أسبوع من تاريخ تثبيت الطلب${d.method === "delivery" ? "، وقد تُضاف مدة الشحن حسب المحافظة" : ""}).</p>
       <div class="opt-group"><span>الفترة المفضّلة</span><div class="slots">${CONFIG.timeSlots.map(s => `<button type="button" class="opt" data-slot="${s}" aria-pressed="${d.slot === s}" dir="ltr">${s}</button>`).join("")}</div></div>
       ${nav()}</form>`;
   }
@@ -484,7 +483,6 @@ function renderCo() {
         ? (CONFIG.shamCash ? `<dl><dt>حساب شام كاش</dt><dd>${esc(CONFIG.shamCash)}</dd></dl><p style="margin:.5em 0 0">حوّلي المبلغ بعد استلام التسعير، وأرسلي صورة الإشعار على واتساب.</p>`
           : `نرسل لك رقم حساب شام كاش مع التسعير النهائي على واتساب <b dir="ltr">${CONFIG.whatsappDisplay}</b>، ثم ترسلين صورة إشعار التحويل.`)
         : `بعد تأكيد التسعير نرسل لك طريقة الدفع بالبطاقة المتاحة على واتساب <b dir="ltr">${CONFIG.whatsappDisplay}</b>.`}</div>
-      ${hasBooking() ? `<p class="note">${CONFIG.depositNote}</p>` : ""}
       <p class="note">لا يُطلب أي دفع قبل أن نرسل لك التسعير وتوافقي عليه.</p>
       ${nav()}</form>`;
   }
@@ -644,7 +642,7 @@ function initBooking() {
   const sel = $("#bookingProduct"), f = $("#bookingForm"), dateIn = $("#bookingDate");
   sel.innerHTML = PRODUCTS.filter(p => p.booking).map(p => `<option value="${p.id}">${p.name}</option>`).join("");
   $("#bookingCity").innerHTML = govOptions(store.get("lv_customer", {}).city);
-  $("#bookingNote").textContent = CONFIG.depositNote + " نرسل لك التسعير على واتساب قبل أي دفع.";
+  $("#bookingNote").textContent = "نرسل لك التسعير على واتساب قبل أي دفع.";
 
   const setProduct = () => {
     const p = byId(sel.value);
