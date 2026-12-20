@@ -79,12 +79,13 @@ h1,h2,h3,h4{font-family:var(--f-head);line-height:1.3;margin:0 0 .4em;font-weigh
 .hero__stats{display:flex;gap:34px;list-style:none;padding:0;margin:0}
 .hero__stats b{display:block;font-family:var(--f-lat);font-size:2rem;color:var(--gold);line-height:1}
 .hero__stats span{font-size:.85rem;color:var(--champ)}
-.hero__visual{position:relative;height:520px}
+.hero__visual{position:relative;height:570px;width:100%;max-width:440px;margin-inline:auto}
 .polaroid{position:absolute;margin:0;background:var(--ivory);padding:10px 10px 34px;border-radius:6px;box-shadow:0 30px 60px -20px rgba(0,0,0,.7);transition:transform .5s}
-.polaroid img{width:100%;height:100%;object-fit:cover;border-radius:3px}
-.p1{width:56%;height:78%;top:0;inset-inline-start:22%;transform:rotate(-3deg);z-index:2}
-.p2{width:44%;height:60%;bottom:0;inset-inline-start:0;transform:rotate(-9deg)}
-.p3{width:42%;height:58%;bottom:6%;inset-inline-end:0;transform:rotate(7deg);z-index:3}
+.polaroid img{display:block;width:100%;height:auto;aspect-ratio:5/8;object-fit:cover;border-radius:3px}
+.p1{width:66%;top:0;inset-inline-start:17%;transform:rotate(-3deg);z-index:2}
+.p1 img{aspect-ratio:470/565}
+.p2{width:40%;bottom:0;inset-inline-start:0;transform:rotate(-9deg)}
+.p3{width:38%;bottom:0;inset-inline-end:0;transform:rotate(7deg);z-index:3}
 .hero__visual:hover .p1{transform:rotate(-1deg) translateY(-8px)}
 
 /* values */
@@ -443,7 +444,7 @@ details p{margin:.6em 0 0;color:var(--muted)}
   .nav a{padding:.8em 0;border-bottom:1px solid var(--line)}
   .brand-img{margin-inline:auto}
   .hero__in{grid-template-columns:1fr;padding-block:50px 90px;min-height:auto}
-  .hero__visual{height:380px;order:-1}
+  .hero__visual{height:auto;aspect-ratio:440/570;max-width:400px;order:-1}
   .booking__in,.track__in{grid-template-columns:1fr;gap:30px}
   .pm{grid-template-columns:1fr}
   .pm__gallery{position:relative;padding-top:66px}
