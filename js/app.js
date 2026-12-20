@@ -161,7 +161,7 @@ function objHTML(it, p, s, t) {
   const full = s.photo && s.fit === "full";
 
   if (it.k === "nb") {
-    const title = p.fields.includes("major") ? val("major") : p.fields.includes("subject") ? val("subject") : (f("quote") || (p.id === "planner" ? "وأن سعيه سوف يُرى" : "دفتري"));
+    const title = p.fields.includes("major") ? val("major") : p.fields.includes("subject") ? val("subject") : (f("quote") || (p.id === "planner" ? "وأن سعيه سوف يُرى" : p.id === "dreams" ? "لا تتخلّ عن أحلامك" : "دفتري"));
     const en = p.fields.includes("majorEn") ? val("majorEn") : p.id === "planner" ? "Lunavera Planner" : "";
     const name = `${val("name")}${p.fields.includes("grade") ? ` · الصف ${val("grade")}` : ""}`;
     if (full) return `<div class="nb nb--full" style="${vars}"><img class="nb__bgphoto" src="${s.photo}" alt=""><span class="nb__spiral"></span>
@@ -173,11 +173,11 @@ function objHTML(it, p, s, t) {
   }
   if (it.k === "card" || it.k === "topper") {
     const topper = it.k === "topper";
-    const top = p.hero === "grad" ? `Class of ${f("year") || "2026"}` : p.hero === "bride" ? (s.opts.type === "Save the Date" ? "Save the Date" : "Special Edition") : "Eid Mubarak";
-    const msg = f("message") || (p.hero === "grad" ? "لولا أهلي ما كملت الطريق" : p.hero === "bride" ? (f("name") ? `عروس ${f("name")}` : "أجمل حكايات العمر") : "عيد سعيد");
+    const top = p.hero === "grad" ? `Class of ${f("year") || "2026"}` : p.hero === "bride" ? (s.opts.type === "Save the Date" ? "Save the Date" : "Special Edition") : "Lunavera Store";
+    const msg = f("message") || (p.hero === "grad" ? "لولا أهلي ما كملت الطريق" : p.hero === "bride" ? (f("name") ? `عروس ${f("name")}` : "أجمل حكايات العمر") : '<bdi dir="ltr">Just one more page…</bdi>');
     const lace = p.hero === "bride" && s.opts.frame !== "حافة ذهبية";
     const pearls = p.hero === "bride" ? [[8, 8], [92, 8], [8, 92], [92, 92]].map(([a, b]) => `<i class="pc__pearl" style="left:calc(${a}% - 1.6cqw);top:calc(${b}% - 1.6cqw)"></i>`).join("") : "";
-    const nameLine = `${p.hero === "bride" && !p.fields.includes("nameEn") ? "" : `<div class="pc__name">${val("name")}</div>`}${p.fields.includes("nameEn") ? `<div class="pc__en">${val("nameEn")}</div>` : ""}`;
+    const nameLine = `${!p.fields.includes("name") || (p.hero === "bride" && !p.fields.includes("nameEn")) ? "" : `<div class="pc__name">${val("name")}</div>`}${p.fields.includes("nameEn") ? `<div class="pc__en">${val("nameEn")}</div>` : ""}`;
     const cls = `pc ${lace ? "pc--lace" : ""} ${topper ? "pc--topper" : ""}`;
     if (full) return `<div class="${cls} pc--full" style="${vars}"><img class="pc__bgphoto" src="${s.photo}" alt="">
       <div class="pc__band"><div class="pc__top">${top}</div><div class="pc__msg" style="margin:1cqh 0">${msg}</div>${nameLine}</div>${pearls}${topper ? `<span class="stick"></span>` : ""}</div>`;
@@ -268,6 +268,7 @@ let pm = null;
 const OPT_LABELS = { size: "المقاس", pages: "عدد الأوراق", set: "الطقم", type: "النوع", box: "التغليف", cards: "عدد البطاقات", ribbon: "لون الشريط", frame: "الإطار", item: "القطعة" };
 
 function defaultTheme(p) {
+  if (p.theme) return p.theme;
   if (p.hero === "boy") return "sky";
   if (p.hero === "girl") return "lilac";
   if (p.hero === "kid" || p.hero === "floral" || p.hero === "bride") return "blush";
@@ -278,7 +279,7 @@ const canFit = p => p.preview === "notebook" || p.preview === "card";
 
 function openProduct(id) {
   const p = byId(id); if (!p) return;
-  pm = { p, opts: firstOpts(p), theme: defaultTheme(p), fields: {}, photo: null, fit: "circle", qty: p.min, view: "preview", img: 0 };
+  pm = { p, opts: firstOpts(p), theme: defaultTheme(p), fields: {}, photo: null, fit: "circle", qty: p.min, view: p.photoFirst ? "photos" : "preview", img: 0 };
   const im = imgs(p);
   const themeable = p.preview !== "frame";
 
@@ -341,7 +342,7 @@ $("#pmBody").addEventListener("click", e => {
   const t = e.target.closest("button"); if (!t) return;
   if (t.dataset.view) { pm.view = t.dataset.view; syncPm(); }
   else if (t.dataset.img) { pm.view = "photos"; pm.img = +t.dataset.img; syncPm(); }
-  else if (t.dataset.opt) { pm.opts[t.dataset.opt] = t.dataset.val; pm.view = "preview"; syncPm(); }
+  else if (t.dataset.opt) { pm.opts[t.dataset.opt] = t.dataset.val; pm.view = t.dataset.val === "تصميم الصورة" ? "photos" : "preview"; syncPm(); }
   else if (t.dataset.theme) { pm.theme = t.dataset.theme; pm.view = "preview"; syncPm(); }
   else if (t.dataset.fit) { pm.fit = t.dataset.fit; pm.view = "preview"; syncPm(); }
   else if (t.dataset.q) { pm.qty = Math.max(pm.p.min, pm.qty + (+t.dataset.q) * (pm.p.min > 1 ? 5 : 1)); $("#pmQty").value = pm.qty; }

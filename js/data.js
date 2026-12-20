@@ -19,7 +19,7 @@ const CONFIG = {
 
 const CATEGORIES = [
   { id: "all",      name: "الكل" },
-  { id: "notebooks",name: "دفاتر وبلانر" },
+  { id: "notebooks",name: "دفاتر وبلانر وفواصل" },
   { id: "packages", name: "باكجات الهدايا" },
   { id: "favors",   name: "توزيعات وستيكرات التخرج" },
   { id: "print",    name: "طباعة وهدايا" }
@@ -29,13 +29,37 @@ const CATEGORIES = [
 const SIZES = {
   "A6": [10.5, 14.8], "A5": [14.8, 21], "A4": [21, 29.7],
   "30×40": [30, 40], "40×50": [40, 50], "50×70": [50, 70],
-  card: [10, 15], favor: [9, 13], topper: [7, 10], std: [12.7, 17.8],
+  card: [10, 15], favor: [9, 13], topper: [7, 10], bookmark: [5, 15], std: [12.7, 17.8],
   mug: [8.2, 9.5], bottle: [7, 22], box: [30, 22]
 };
 
 /* preview: notebook | card | mug | frame | box
    lead: أيام التجهيز من تاريخ تثبيت الطلب   min: أقل كمية   cardSize: مقاس البطاقة */
 const PRODUCTS = [
+  {
+    id: "dreams", cat: "notebooks", name: "دفاتر «لا تتخلّ عن أحلامك»",
+    tag: "جديد", photoFirst: true, min: 1, lead: 7, images: 1, preview: "notebook", hero: "floral", theme: "lilac",
+    short: "دفتر كبير ودفتر صغير بسماء الغروب وعبارات ملهمة.",
+    desc: "دفاتر سلك بغلاف سماء الغروب والهلال والفراشة الذهبية: الكبير بعبارة «لا تتخلّ عن أحلامك» والصغير بعبارة «أحلامي تستحق». يمكن إضافة اسمك أو عبارة من اختيارك.",
+    options: { set: ["طقم كبير + صغير", "دفتر مفرد"], size: ["A5", "A4"] },
+    fields: ["name", "quote", "photo"]
+  },
+  {
+    id: "major-new", cat: "notebooks", name: "دفاتر الاختصاص — المجموعة الجديدة",
+    tag: "جديد", photoFirst: true, min: 1, lead: 7, images: 1, preview: "notebook", hero: "girl",
+    short: "تفاصيل اختصاصك برسمة ملوّنة، مثل Graphic Design.",
+    desc: "دفتر سلك بغلاف مرسوم من عالم اختصاصك: شخصية لطيفة، أدوات المجال وألوان ليلكية ناعمة. التصميم بالصورة لاختصاص Graphic Design، ونرسم لك تصميم اختصاصك.",
+    options: { size: ["A5", "A6"] },
+    fields: ["name", "major", "majorEn", "photo"]
+  },
+  {
+    id: "bookmarks", cat: "notebooks", name: "فواصل كتب",
+    tag: "جديد", photoFirst: true, min: 1, lead: 7, images: 1, preview: "card", hero: "floral", cardSize: "bookmark", theme: "lilac",
+    short: "فاصل بشرّابة ليلكية ورسومات زهور وكتاب.",
+    desc: "فاصل كتب مطبوع بزهور ليلكية وعبارة <bdi dir='ltr'>«Just one more page…»</bdi> مع شرّابة، ليرافقك بين صفحات كتبك ورواياتك المفضلة. اختاري التصميم نفسه أو اكتبي عبارتك.",
+    options: { type: ["تصميم الصورة", "بعبارة من اختياري"] },
+    fields: ["message", "photo"]
+  },
   {
     id: "uni-girls", cat: "notebooks", name: "دفاتر اختصاص جامعي — بنات",
     tag: "الأكثر طلباً", min: 1, lead: 7, images: 4, preview: "notebook", hero: "girl",
